@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Planner</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101329;color:white;font-family:Arial,sans-serif;padding:20px}
+header{text-align:center;padding:20px}
+h1{color:#a99cff;font-size:32px}
+.card{background:#202644;padding:18px;border-radius:16px;margin:15px 0}
+input,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:9px;font-size:16px}
+input{background:#eef0ff;color:#15152b}
+button{background:#7765ee;color:white;font-weight:bold}
+.task{background:#303957;padding:14px;border-radius:10px;margin:10px 0}
+.task button{width:auto;padding:9px 13px;margin-right:5px}
+.done{text-decoration:line-through;opacity:.5}
+small{color:#c5c9e5}
+</style>
+</head>
+<body>
+<header>
+<h1>✨ My Planner</h1>
+<p>अपने हर काम को समय पर पूरा करो ❤️</p>
+</header>
+
+<div class="card">
+<h3>➕ नया काम जोड़ें</h3>
+<input id="taskName" placeholder="काम का नाम लिखें">
+<input id="taskTime" type="datetime-local">
+<button onclick="addTask()">काम जोड़ें</button>
+<button onclick="enableNotifications()">🔔 नोटिफिकेशन चालू करें</button>
+</div>
+
+<div class="card">
+<h3>📅 मेरे काम</h3>
+<div id="tasks"></div>
+</div>
+
+<script>
+let tasks=JSON.parse(localStorage.getItem("myTasks")||"[]");
+
+function save(){
+localStorage.setItem("myTasks",JSON.stringify(tasks));
+showTasks();
+}
+
+function addTask(){
+let name=document.getElementById("taskName").value.trim();
+let time=document.getElementById("taskTime").value;
+if(!name||!time){alert("काम और समय दोनों भरें");return;}
+tasks.push({id:Date.now(),name,time,done:false,alerted:false});
+document.getElementById("taskName").value="";
+document.getElementById("taskTime").value="";
+save();
+}
+
+function showTasks(){
+let box=document.getElementById("tasks");
+box.innerHTML="";
+if(!tasks.length){box.innerHTML="अभी कोई काम नहीं है 😊";return;}
+tasks.forEach(t=>{
+let div=document.createElement("div");
+div.className="task";
+let title=document.createElement("b");
+title.textContent=t.name;
+if(t.done)title.className="done";
+let time=document.createElement("small");
+time.textContent=new Date(t.time).toLocaleString("hi-IN");
+let complete=document.createElement("button");
+complete.textContent=t.done?"फिर से चालू":"पूरा हुआ ✓";
+complete.onclick=()=>{t.done=!t.done;save()};
+let del=document.createElement("button");
+del.textContent="हटाएँ ✖";
+del.onclick=()=>{tasks=tasks.filter(x=>x.id!==t.id);save()};
+div.append(title,document.createElement("br"),time,document.createElement("br"),complete,del);
+box.appendChild(div);
+});
+}
+
+async function enableNotifications(){
+if(!("Notification" in window)){
+alert("इस ब्राउज़र में नोटिफिकेशन उपलब्ध नहीं हैं");
+return;
+}
+let permission=await Notification.requestPermission();
+alert(permission==="granted"?"नोटिफिकेशन चालू हो गए!":"नोटिफिकेशन की अनुमति नहीं मिली");
+}
+
+function checkTasks(){
+let now=Date.now();
+tasks.forEach(t=>{
+if(!t.done&&!t.alerted&&new Date(t.time).getTime()<=now){
+t.alerted=true;
+if("Notification" in window&&Notification.permission==="granted"){
+new Notification("My Planner",{body:"राधे, "+t.name+" का समय हो गया है।"});
+}
+if("speechSynthesis" in window){
+let msg=new SpeechSynthesisUtterance("राधे, "+t.name+" का समय हो गया है।");
+msg.lang="hi-IN";
+speechSynthesis.speak(msg);
+}
+save();
+}
+});
+}
+showTasks();
+setInterval(checkTasks,10000);
+</script>
+</body>
+</html>
